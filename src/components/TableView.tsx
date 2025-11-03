@@ -1,7 +1,8 @@
-import { Table, Search } from "lucide-react";
+import { Table, Search, ChevronDown, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { getUserDetails } from "@/data/mockDatabase";
 
 interface Column {
   name: string;
@@ -20,12 +21,20 @@ interface TableViewProps {
 
 export const TableView = ({ tableData }: TableViewProps) => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [expandedRow, setExpandedRow] = useState<number | null>(null);
+
+  const isUsersTable = tableData.name === "users";
 
   const filteredRows = tableData.rows.filter((row) =>
     Object.values(row).some((value) =>
       String(value).toLowerCase().includes(searchTerm.toLowerCase())
     )
   );
+
+  const handleRowClick = (rowIndex: number, userId: number) => {
+    if (!isUsersTable) return;
+    setExpandedRow(expandedRow === rowIndex ? null : rowIndex);
+  };
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden">
@@ -55,6 +64,9 @@ export const TableView = ({ tableData }: TableViewProps) => {
         <table className="w-full border-collapse">
           <thead className="sticky top-0 bg-table-header z-10">
             <tr>
+              {isUsersTable && (
+                <th className="w-8 px-4 py-3 border-b-2 border-table-border"></th>
+              )}
               {tableData.columns.map((column) => (
                 <th
                   key={column.name}
@@ -69,24 +81,82 @@ export const TableView = ({ tableData }: TableViewProps) => {
             </tr>
           </thead>
           <tbody>
-            {filteredRows.map((row, rowIndex) => (
-              <tr
-                key={rowIndex}
-                className={cn(
-                  "border-b border-table-border hover:bg-muted/50 transition-colors",
-                  rowIndex % 2 === 0 ? "bg-card" : "bg-background"
-                )}
-              >
-                {tableData.columns.map((column) => (
-                  <td key={column.name} className="px-4 py-3 text-sm font-mono text-data-text">
-                    {row[column.name] !== null && row[column.name] !== undefined
-                      ? String(row[column.name])
-                      : <span className="text-muted-foreground italic">NULL</span>
-                    }
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {filteredRows.map((row, rowIndex) => {
+              const isExpanded = expandedRow === rowIndex;
+              const userDetails = isUsersTable && isExpanded ? getUserDetails(row.id) : null;
+              
+              return (
+                <>
+                  <tr
+                    key={rowIndex}
+                    onClick={() => handleRowClick(rowIndex, row.id)}
+                    className={cn(
+                      "border-b border-table-border transition-colors",
+                      rowIndex % 2 === 0 ? "bg-card" : "bg-background",
+                      isUsersTable && "cursor-pointer hover:bg-primary/10"
+                    )}
+                  >
+                    {isUsersTable && (
+                      <td className="px-4 py-3 w-8">
+                        {isExpanded ? (
+                          <ChevronDown className="w-4 h-4 text-primary" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        )}
+                      </td>
+                    )}
+                    {tableData.columns.map((column) => (
+                      <td key={column.name} className="px-4 py-3 text-sm font-mono text-data-text">
+                        {row[column.name] !== null && row[column.name] !== undefined
+                          ? String(row[column.name])
+                          : <span className="text-muted-foreground italic">NULL</span>
+                        }
+                      </td>
+                    ))}
+                  </tr>
+                  {isExpanded && userDetails && (
+                    <tr key={`${rowIndex}-details`}>
+                      <td colSpan={tableData.columns.length + 1} className="bg-muted/30 p-0">
+                        <div className="p-6 border-l-4 border-primary">
+                          <h3 className="text-sm font-semibold mb-4 text-foreground flex items-center gap-2">
+                            <Table className="w-4 h-4 text-primary" />
+                            User Details for {row.username}
+                          </h3>
+                          <div className="bg-card rounded-lg border border-border overflow-hidden">
+                            <table className="w-full">
+                              <thead className="bg-table-header">
+                                <tr>
+                                  <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground">Field</th>
+                                  <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground">Value</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {Object.entries(userDetails)
+                                  .filter(([key]) => key !== 'user_id')
+                                  .map(([key, value], idx) => (
+                                    <tr key={key} className={cn(
+                                      "border-t border-table-border",
+                                      idx % 2 === 0 ? "bg-card" : "bg-background"
+                                    )}>
+                                      <td className="px-4 py-2 text-sm font-medium text-foreground capitalize">
+                                        {key.replace(/_/g, ' ')}
+                                      </td>
+                                      <td className="px-4 py-2 text-sm font-mono text-data-text">
+                                        {value !== null ? String(value) : <span className="text-muted-foreground italic">NULL</span>}
+                                      </td>
+                                    </tr>
+                                  ))
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </>
+              );
+            })}
           </tbody>
         </table>
         

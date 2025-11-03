@@ -27,6 +27,25 @@ export const mockTables: Record<string, TableData> = {
       { id: 5, username: "charlie_davis", email: "charlie@example.com", created_at: "2024-02-15 11:20:00", is_active: true },
     ],
   },
+  user_details: {
+    name: "user_details",
+    columns: [
+      { name: "user_id", type: "INTEGER" },
+      { name: "phone", type: "TEXT" },
+      { name: "address", type: "TEXT" },
+      { name: "city", type: "TEXT" },
+      { name: "country", type: "TEXT" },
+      { name: "last_login", type: "DATETIME" },
+      { name: "login_count", type: "INTEGER" },
+    ],
+    rows: [
+      { user_id: 1, phone: "+1-555-0101", address: "123 Main St", city: "New York", country: "USA", last_login: "2024-03-10 08:30:00", login_count: 47 },
+      { user_id: 2, phone: "+1-555-0102", address: "456 Oak Ave", city: "Los Angeles", country: "USA", last_login: "2024-03-11 14:22:00", login_count: 32 },
+      { user_id: 3, phone: "+1-555-0103", address: "789 Pine Rd", city: "Chicago", country: "USA", last_login: "2024-02-28 16:15:00", login_count: 18 },
+      { user_id: 4, phone: "+1-555-0104", address: "321 Elm St", city: "Houston", country: "USA", last_login: "2024-03-12 10:45:00", login_count: 56 },
+      { user_id: 5, phone: "+1-555-0105", address: "654 Maple Dr", city: "Phoenix", country: "USA", last_login: "2024-03-11 19:20:00", login_count: 41 },
+    ],
+  },
   products: {
     name: "products",
     columns: [
@@ -90,4 +109,9 @@ export const getTableList = () => {
 
 export const getTableData = (tableName: string): TableData | null => {
   return mockTables[tableName] || null;
+};
+
+export const getUserDetails = (userId: number): Record<string, any> | null => {
+  const userDetails = mockTables.user_details.rows.find(row => row.user_id === userId);
+  return userDetails || null;
 };
