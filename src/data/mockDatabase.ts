@@ -98,6 +98,42 @@ export const mockTables: Record<string, TableData> = {
       { id: 3, name: "Office", description: "Office supplies and furniture", item_count: 1 },
     ],
   },
+  sales: {
+    name: "sales",
+    columns: [
+      { name: "id", type: "INTEGER PRIMARY KEY" },
+      { name: "client_name", type: "TEXT" },
+    ],
+    rows: [
+      { id: 1, client_name: "Acme Corporation" },
+      { id: 2, client_name: "Tech Solutions Inc" },
+      { id: 3, client_name: "Global Enterprises" },
+      { id: 4, client_name: "Small Business LLC" },
+      { id: 5, client_name: "Startup Ventures" },
+    ],
+  },
+  sales_items: {
+    name: "sales_items",
+    columns: [
+      { name: "id", type: "INTEGER PRIMARY KEY" },
+      { name: "sale_id", type: "INTEGER" },
+      { name: "product_name", type: "TEXT" },
+      { name: "quantity", type: "INTEGER" },
+      { name: "unit_price", type: "REAL" },
+      { name: "total", type: "REAL" },
+    ],
+    rows: [
+      { id: 1, sale_id: 1, product_name: "Laptop Pro 15", quantity: 10, unit_price: 1299.99, total: 12999.90 },
+      { id: 2, sale_id: 1, product_name: "Wireless Mouse", quantity: 15, unit_price: 29.99, total: 449.85 },
+      { id: 3, sale_id: 2, product_name: "Monitor 27\"", quantity: 8, unit_price: 349.99, total: 2799.92 },
+      { id: 4, sale_id: 2, product_name: "Keyboard Mechanical", quantity: 8, unit_price: 89.99, total: 719.92 },
+      { id: 5, sale_id: 3, product_name: "Laptop Pro 15", quantity: 25, unit_price: 1299.99, total: 32499.75 },
+      { id: 6, sale_id: 3, product_name: "Webcam HD", quantity: 25, unit_price: 79.99, total: 1999.75 },
+      { id: 7, sale_id: 4, product_name: "USB-C Cable", quantity: 50, unit_price: 12.99, total: 649.50 },
+      { id: 8, sale_id: 5, product_name: "Desk Lamp LED", quantity: 12, unit_price: 34.99, total: 419.88 },
+      { id: 9, sale_id: 5, product_name: "Wireless Mouse", quantity: 12, unit_price: 29.99, total: 359.88 },
+    ],
+  },
 };
 
 export const getTableList = () => {
@@ -114,4 +150,9 @@ export const getTableData = (tableName: string): TableData | null => {
 export const getUserDetails = (userId: number): Record<string, any> | null => {
   const userDetails = mockTables.user_details.rows.find(row => row.user_id === userId);
   return userDetails || null;
+};
+
+export const getSaleDetails = (saleId: number): Record<string, any>[] => {
+  const saleItems = mockTables.sales_items.rows.filter(row => row.sale_id === saleId);
+  return saleItems;
 };
