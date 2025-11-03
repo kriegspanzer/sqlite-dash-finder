@@ -57,6 +57,12 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        "table-header": "hsl(var(--table-header))",
+        "table-border": "hsl(var(--table-border))",
+        "data-text": "hsl(var(--data-text))",
+      },
+      fontFamily: {
+        mono: ['JetBrains Mono', 'Fira Code', 'Courier New', 'monospace'],
       },
       borderRadius: {
         lg: "var(--radius)",
