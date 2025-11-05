@@ -178,3 +178,24 @@ export const addSale = (clientName: string, products: { product_name: string; qu
 
   return newSaleId;
 };
+
+export const updateSale = (saleId: number, clientName: string, products: { product_name: string; quantity: number; unit_price: number }[]): void => {
+  const saleIndex = mockTables.sales.rows.findIndex(r => r.id === saleId);
+  if (saleIndex !== -1) {
+    mockTables.sales.rows[saleIndex].client_name = clientName;
+  }
+
+  mockTables.sales_items.rows = mockTables.sales_items.rows.filter(r => r.sale_id !== saleId);
+
+  products.forEach(product => {
+    const newItemId = Math.max(...mockTables.sales_items.rows.map(r => r.id), 0) + 1;
+    mockTables.sales_items.rows.push({
+      id: newItemId,
+      sale_id: saleId,
+      product_name: product.product_name,
+      quantity: product.quantity,
+      unit_price: product.unit_price,
+      total: product.quantity * product.unit_price,
+    });
+  });
+};

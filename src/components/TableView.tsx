@@ -1,11 +1,11 @@
-import { Table, Search, ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { Table, Search, ChevronDown, ChevronRight, Plus, Trash2, Pencil } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { getUserDetails, getSaleDetails, addSale } from "@/data/mockDatabase";
+import { getUserDetails, getSaleDetails, addSale, updateSale } from "@/data/mockDatabase";
 import { toast } from "@/hooks/use-toast";
 
 interface Column {
@@ -27,6 +27,7 @@ export const TableView = ({ tableData }: TableViewProps) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedRow, setExpandedRow] = useState<number | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingSaleId, setEditingSaleId] = useState<number | null>(null);
   const [clientName, setClientName] = useState("");
   const [products, setProducts] = useState<{ product_name: string; quantity: string; unit_price: string }[]>([
     { product_name: "", quantity: "", unit_price: "" }
@@ -62,6 +63,18 @@ export const TableView = ({ tableData }: TableViewProps) => {
     setProducts(newProducts);
   };
 
+  const handleEditSale = (saleId: number, saleClientName: string) => {
+    const saleItems = getSaleDetails(saleId);
+    setEditingSaleId(saleId);
+    setClientName(saleClientName);
+    setProducts(saleItems.map(item => ({
+      product_name: item.product_name,
+      quantity: item.quantity.toString(),
+      unit_price: item.unit_price.toString(),
+    })));
+    setIsDialogOpen(true);
+  };
+
   const handleSubmit = () => {
     if (!clientName.trim()) {
       toast({ title: "Error", description: "Client name is required", variant: "destructive" });
@@ -80,13 +93,28 @@ export const TableView = ({ tableData }: TableViewProps) => {
       unit_price: parseFloat(p.unit_price),
     }));
 
-    addSale(clientName, productsToAdd);
-    toast({ title: "Success", description: "Sale added successfully" });
+    if (editingSaleId) {
+      updateSale(editingSaleId, clientName, productsToAdd);
+      toast({ title: "Success", description: "Sale updated successfully" });
+    } else {
+      addSale(clientName, productsToAdd);
+      toast({ title: "Success", description: "Sale added successfully" });
+    }
     
     setClientName("");
     setProducts([{ product_name: "", quantity: "", unit_price: "" }]);
+    setEditingSaleId(null);
     setIsDialogOpen(false);
     setRefresh(prev => prev + 1);
+  };
+
+  const handleDialogClose = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      setClientName("");
+      setProducts([{ product_name: "", quantity: "", unit_price: "" }]);
+      setEditingSaleId(null);
+    }
   };
 
   return (
@@ -102,7 +130,7 @@ export const TableView = ({ tableData }: TableViewProps) => {
               {tableData.rows.length} rows • {tableData.columns.length} columns
             </div>
             {isSalesTable && (
-              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
                 <DialogTrigger asChild>
                   <Button size="sm">
                     <Plus className="mr-2 h-4 w-4" />
@@ -111,7 +139,7 @@ export const TableView = ({ tableData }: TableViewProps) => {
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                   <DialogHeader>
-                    <DialogTitle>Add New Sale</DialogTitle>
+                    <DialogTitle>{editingSaleId ? "Edit Sale" : "Add New Sale"}</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div className="space-y-2">
@@ -180,11 +208,11 @@ export const TableView = ({ tableData }: TableViewProps) => {
                     </div>
                     
                     <div className="flex justify-end gap-2 pt-4">
-                      <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                      <Button variant="outline" onClick={() => handleDialogClose(false)}>
                         Cancel
                       </Button>
                       <Button onClick={handleSubmit}>
-                        Add Sale
+                        {editingSaleId ? "Update Sale" : "Add Sale"}
                       </Button>
                     </div>
                   </div>
@@ -223,6 +251,9 @@ export const TableView = ({ tableData }: TableViewProps) => {
                   </div>
                 </th>
               ))}
+              {isSalesTable && (
+                <th className="w-16 px-4 py-3 border-b-2 border-table-border"></th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -235,15 +266,17 @@ export const TableView = ({ tableData }: TableViewProps) => {
                 <>
                   <tr
                     key={rowIndex}
-                    onClick={() => handleRowClick(rowIndex, row.id)}
                     className={cn(
                       "border-b border-table-border transition-colors",
                       rowIndex % 2 === 0 ? "bg-card" : "bg-background",
-                      isExpandableTable && "cursor-pointer hover:bg-primary/10"
+                      isExpandableTable && "hover:bg-primary/10"
                     )}
                   >
                     {isExpandableTable && (
-                      <td className="px-4 py-3 w-8">
+                      <td 
+                        className="px-4 py-3 w-8 cursor-pointer"
+                        onClick={() => handleRowClick(rowIndex, row.id)}
+                      >
                         {isExpanded ? (
                           <ChevronDown className="w-4 h-4 text-primary" />
                         ) : (
@@ -252,13 +285,31 @@ export const TableView = ({ tableData }: TableViewProps) => {
                       </td>
                     )}
                     {tableData.columns.map((column) => (
-                      <td key={column.name} className="px-4 py-3 text-sm font-mono text-data-text">
+                      <td 
+                        key={column.name} 
+                        className="px-4 py-3 text-sm font-mono text-data-text cursor-pointer"
+                        onClick={() => handleRowClick(rowIndex, row.id)}
+                      >
                         {row[column.name] !== null && row[column.name] !== undefined
                           ? String(row[column.name])
                           : <span className="text-muted-foreground italic">NULL</span>
                         }
                       </td>
                     ))}
+                    {isSalesTable && (
+                      <td className="px-4 py-3 w-16">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEditSale(row.id, row.client_name);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    )}
                   </tr>
                   {isExpanded && userDetails && (
                     <tr key={`${rowIndex}-details`}>
