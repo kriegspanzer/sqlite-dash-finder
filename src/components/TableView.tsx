@@ -1,8 +1,12 @@
-import { Table, Search, ChevronDown, ChevronRight } from "lucide-react";
+import { Table, Search, ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { getUserDetails, getSaleDetails } from "@/data/mockDatabase";
+import { getUserDetails, getSaleDetails, addSale } from "@/data/mockDatabase";
+import { toast } from "@/hooks/use-toast";
 
 interface Column {
   name: string;
@@ -22,6 +26,12 @@ interface TableViewProps {
 export const TableView = ({ tableData }: TableViewProps) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedRow, setExpandedRow] = useState<number | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [clientName, setClientName] = useState("");
+  const [products, setProducts] = useState<{ product_name: string; quantity: string; unit_price: string }[]>([
+    { product_name: "", quantity: "", unit_price: "" }
+  ]);
+  const [, setRefresh] = useState(0);
 
   const isUsersTable = tableData.name === "users";
   const isSalesTable = tableData.name === "sales";
@@ -38,6 +48,47 @@ export const TableView = ({ tableData }: TableViewProps) => {
     setExpandedRow(expandedRow === rowIndex ? null : rowIndex);
   };
 
+  const handleAddProduct = () => {
+    setProducts([...products, { product_name: "", quantity: "", unit_price: "" }]);
+  };
+
+  const handleRemoveProduct = (index: number) => {
+    setProducts(products.filter((_, i) => i !== index));
+  };
+
+  const handleProductChange = (index: number, field: string, value: string) => {
+    const newProducts = [...products];
+    newProducts[index] = { ...newProducts[index], [field]: value };
+    setProducts(newProducts);
+  };
+
+  const handleSubmit = () => {
+    if (!clientName.trim()) {
+      toast({ title: "Error", description: "Client name is required", variant: "destructive" });
+      return;
+    }
+
+    const validProducts = products.filter(p => p.product_name.trim() && p.quantity && p.unit_price);
+    if (validProducts.length === 0) {
+      toast({ title: "Error", description: "At least one product is required", variant: "destructive" });
+      return;
+    }
+
+    const productsToAdd = validProducts.map(p => ({
+      product_name: p.product_name,
+      quantity: parseInt(p.quantity),
+      unit_price: parseFloat(p.unit_price),
+    }));
+
+    addSale(clientName, productsToAdd);
+    toast({ title: "Success", description: "Sale added successfully" });
+    
+    setClientName("");
+    setProducts([{ product_name: "", quantity: "", unit_price: "" }]);
+    setIsDialogOpen(false);
+    setRefresh(prev => prev + 1);
+  };
+
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden">
       <header className="bg-card border-b border-border p-4">
@@ -46,8 +97,100 @@ export const TableView = ({ tableData }: TableViewProps) => {
             <Table className="w-5 h-5 text-primary" />
             <h1 className="text-xl font-semibold text-foreground font-mono">{tableData.name}</h1>
           </div>
-          <div className="text-sm text-muted-foreground">
-            {tableData.rows.length} rows • {tableData.columns.length} columns
+          <div className="flex items-center gap-4">
+            <div className="text-sm text-muted-foreground">
+              {tableData.rows.length} rows • {tableData.columns.length} columns
+            </div>
+            {isSalesTable && (
+              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Sale
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Add New Sale</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="clientName">Client Name</Label>
+                      <Input
+                        id="clientName"
+                        value={clientName}
+                        onChange={(e) => setClientName(e.target.value)}
+                        placeholder="Enter client name"
+                      />
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label>Products</Label>
+                        <Button type="button" variant="outline" size="sm" onClick={handleAddProduct}>
+                          <Plus className="h-4 w-4 mr-1" />
+                          Add Product
+                        </Button>
+                      </div>
+                      
+                      {products.map((product, index) => (
+                        <div key={index} className="flex gap-2 items-end">
+                          <div className="flex-1 space-y-1">
+                            <Label htmlFor={`product-${index}`}>Product Name</Label>
+                            <Input
+                              id={`product-${index}`}
+                              value={product.product_name}
+                              onChange={(e) => handleProductChange(index, "product_name", e.target.value)}
+                              placeholder="Product name"
+                            />
+                          </div>
+                          <div className="w-24 space-y-1">
+                            <Label htmlFor={`quantity-${index}`}>Quantity</Label>
+                            <Input
+                              id={`quantity-${index}`}
+                              type="number"
+                              value={product.quantity}
+                              onChange={(e) => handleProductChange(index, "quantity", e.target.value)}
+                              placeholder="Qty"
+                            />
+                          </div>
+                          <div className="w-28 space-y-1">
+                            <Label htmlFor={`price-${index}`}>Unit Price</Label>
+                            <Input
+                              id={`price-${index}`}
+                              type="number"
+                              step="0.01"
+                              value={product.unit_price}
+                              onChange={(e) => handleProductChange(index, "unit_price", e.target.value)}
+                              placeholder="Price"
+                            />
+                          </div>
+                          {products.length > 1 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleRemoveProduct(index)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button onClick={handleSubmit}>
+                        Add Sale
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
           </div>
         </div>
         

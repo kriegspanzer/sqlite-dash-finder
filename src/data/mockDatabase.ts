@@ -156,3 +156,25 @@ export const getSaleDetails = (saleId: number): Record<string, any>[] => {
   const saleItems = mockTables.sales_items.rows.filter(row => row.sale_id === saleId);
   return saleItems;
 };
+
+export const addSale = (clientName: string, products: { product_name: string; quantity: number; unit_price: number }[]): number => {
+  const newSaleId = Math.max(...mockTables.sales.rows.map(r => r.id), 0) + 1;
+  mockTables.sales.rows.push({
+    id: newSaleId,
+    client_name: clientName,
+  });
+
+  products.forEach(product => {
+    const newItemId = Math.max(...mockTables.sales_items.rows.map(r => r.id), 0) + 1;
+    mockTables.sales_items.rows.push({
+      id: newItemId,
+      sale_id: newSaleId,
+      product_name: product.product_name,
+      quantity: product.quantity,
+      unit_price: product.unit_price,
+      total: product.quantity * product.unit_price,
+    });
+  });
+
+  return newSaleId;
+};
